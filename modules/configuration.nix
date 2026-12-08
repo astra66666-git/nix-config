@@ -54,17 +54,6 @@
   # Allow unfree packages
   nixpkgs.config.allowUnfree = true;
 
-  # GVFS and removable storage
-  services.gvfs.enable = true;
-  services.udisks2.enable = true;
-  programs.thunar = {
-    enable = true;
-    plugins = with pkgs.xfce; [
-      thunar-archive-plugin
-    ];
- };
-  services.tumbler.enable = true;
-
   # Keep LocalSearch/Tracker working under greetd + Niri
   systemd.user.settings.Manager = {
   DefaultEnvironment = "XDG_SESSION_CLASS=user";
