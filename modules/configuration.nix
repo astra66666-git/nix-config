@@ -54,16 +54,6 @@
   # Allow unfree packages
   nixpkgs.config.allowUnfree = true;
 
-  # Keep LocalSearch/Tracker working under greetd + Niri
-  systemd.user.settings.Manager = {
-  DefaultEnvironment = "XDG_SESSION_CLASS=user";
-  };
-
-  # Use GTK4 OpenGL renderer 
-  environment.sessionVariables = {
-    GSK_RENDERER = "gl";
-  };
-
   # AMD graphics
   hardware.graphics = {
     enable = true;
@@ -88,20 +78,10 @@
     alsa.support32Bit = true;
     pulse.enable = true;
   };
-
   services.pulseaudio.enable = false;
 
   # Timezone
   time.timeZone = "Asia/Kolkata";
-
-  # XDG Desktop Portal
-  xdg.portal = {
-  enable = true;
-  extraPortals = [
-    pkgs.xdg-desktop-portal-gtk
-    pkgs.xdg-desktop-portal-wlr
-   ];
-  };
 
   # Greetd login manager
   services.greetd = {
