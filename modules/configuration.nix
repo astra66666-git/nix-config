@@ -106,23 +106,13 @@
    ];
   };
 
-  # Niri supporting packages + Noctalia
-  environment.systemPackages = with pkgs; [
-        file-roller
-        foot
-        xwayland-satellite
-        wl-clipboard
-        brightnessctl
-        noctalia
-  ];
-
   # Greetd login manager
   services.greetd = {
     enable = true;
 
     settings.default_session = {
       command =
-        "${pkgs.tuigreet}/bin/tuigreet --time --remember --asterisks --cmd niri-session";
+        "${pkgs.tuigreet}/bin/tuigreet --time --remember --asterisks --cmd sway";
 
       user = "greeter";
     };
@@ -144,17 +134,6 @@
     enable = true;
     binfmt = true;
   };
-
-
-  # Fonts
-  fonts.packages = with pkgs; [
-    noto-fonts
-    noto-fonts-color-emoji
-    fira-code
-    jetbrains-mono
-    nerd-fonts.jetbrains-mono
-    nerd-fonts.symbols-only
-  ];
 
   # HP printer support
   services.printing = {
