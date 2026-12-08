@@ -11,7 +11,11 @@
     nixosConfigurations.nixos-astra = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
       modules = [
-        ./configuration.nix
+        ./modules/configuration.nix
+        ./modules/apparmor.nix
+        ./modules/filemanager.nix
+        ./modules/fonts.nix
+        ./modules/sway.nix
         home-manager.nixosModules.home-manager
         {
           home-manager = {
