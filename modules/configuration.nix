@@ -1,108 +1,183 @@
-{ pkgs, ... }:
-let
-  mkGuiProfile = {
-    pkg,
-    bin ? "bin/${pkg.pname}",
-    extraRules ? "",
-  }: {
-    state = "enforce";
-    profile = ''
-      include <tunables/global>
+{ config, pkgs, ... }:
 
-      ${pkg}/${bin} {
-        include <abstractions/base>
-        include <abstractions/X>
-        include <abstractions/wayland>
-        include <abstractions/fonts>
-        include <abstractions/freedesktop.org>
-        include <abstractions/nameservice>
-        include "${pkgs.apparmorRulesFromClosure { name = pkg.pname; } [ pkg ]}"
-
-        ${pkg}/bin/** ix,
-        ${pkg}/lib/** ix,
-        /nix/store/** mr,
-        ${extraRules}
-      }
-    '';
-  };
-in
 {
-  security.apparmor = {
+  # Hardware configuration
+  imports = [
+    ./hardware-configuration.nix
+  ];
+
+  # Bootloader
+  boot.loader.systemd-boot.enable = true;
+  boot.loader.efi.canTouchEfiVariables = true;
+
+  # Build limitatin
+  nix.gc = {
+        automatic = true;
+        dates = "weekly";
+        options = "--delete-older-than 14d";
+  };
+
+  # Nix build optimization and Flakes
+  nix.settings = {
+    max-jobs = 2;
+    cores = 3;
+    auto-optimise-store = true;
+
+    experimental-features = [
+      "nix-command"
+      "flakes"
+    ];
+  };
+
+  # Zram config
+  zramSwap = {
+        enable = true;
+        algorithm = "lz4";
+        memoryPercent = 50;
+  };
+
+  # Hostname
+  networking.hostName = "nixos-astra";
+
+  # Networking
+  networking.networkmanager.enable = true;
+
+  # Firewall
+  networking.nftables.enable = true;
+
+  networking.firewall = {
     enable = true;
-    killUnconfinedConfinables = true;
-    packages = [ pkgs.apparmor-profiles ];
+    allowedTCPPorts = [ 53317 ];
+    allowedUDPPorts = [ 53317 ];
+  };
 
-    policies = {
-      "bin.vlc" = mkGuiProfile {
-        pkg = pkgs.vlc;
-        extraRules = ''
-          include <abstractions/audio>
-          owner @{HOME}/.config/vlc/** rwk,
-          owner @{HOME}/.cache/vlc/** rwk,
-          owner @{HOME}/{Videos,Music,Downloads}/** r,
-        '';
-      };
+  # Allow unfree packages
+  nixpkgs.config.allowUnfree = true;
 
-      "bin.libreoffice" = mkGuiProfile {
-        pkg = pkgs.libreoffice;
-        bin = "lib/libreoffice/program/soffice.bin";
-        extraRules = ''
-          include <abstractions/cups-client>
-          owner @{HOME}/.config/libreoffice/** rwk,
-          owner @{HOME}/.cache/libreoffice/** rwk,
-          owner @{HOME}/{Documents,Downloads}/** rwk,
-          owner /tmp/** rwk,
-        '';
-      };
+  # GVFS and removable storage
+  services.gvfs.enable = true;
+  services.udisks2.enable = true;
+  programs.thunar = {
+    enable = true;
+    plugins = with pkgs.xfce; [
+      thunar-archive-plugin
+    ];
+ };
+  services.tumbler.enable = true;
 
-      "bin.pdfarranger" = mkGuiProfile {
-        pkg = pkgs.pdfarranger;
-        extraRules = ''
-          owner @{HOME}/.config/pdfarranger/** rwk,
-          owner @{HOME}/{Documents,Downloads}/** rw,
-        '';
-      };
+  # Keep LocalSearch/Tracker working under greetd + Niri
+  systemd.user.settings.Manager = {
+  DefaultEnvironment = "XDG_SESSION_CLASS=user";
+  };
 
-      "bin.file-roller" = mkGuiProfile {
-        pkg = pkgs.file-roller;
-        extraRules = ''
-          owner @{HOME}/.config/file-roller/** rwk,
-          owner @{HOME}/{Documents,Downloads}/** rwk,
-          owner /tmp/** rwk,
-        '';
-      };
+  # Use GTK4 OpenGL renderer 
+  environment.sessionVariables = {
+    GSK_RENDERER = "gl";
+  };
 
-      "bin.localsend" = mkGuiProfile {
-        pkg = pkgs.localsend;
-        bin = "bin/localsend_app";
-        extraRules = ''
-          ${pkgs.localsend}/app/localsend/localsend_app ixmr,
-          ${pkgs.localsend}/app/** mr,
-          /nix/store/*-coreutils-*/bin/coreutils ix,
-          /dev/tty rw,
-          /dev/udmabuf rw,
-          /sys/devices/** r,
-          /sys/fs/cgroup/** r,
-          /proc/sys/vm/max_map_count r,
-          /proc/*/mountinfo r,
-          /proc/*/cgroup r,
-          owner /run/user/1000/dconf/** rwk,
+  # AMD graphics
+  hardware.graphics = {
+    enable = true;
+    enable32Bit = true;
+  };
 
-          network inet stream,
-          network inet dgram,
-          network inet6 stream,
-          network inet6 dgram,
-          network netlink raw,
+  # AMD CPU microcode
+  hardware.cpu.amd.updateMicrocode = true;
 
-          /home/astra/.config/dconf/user r,
-          /home/astra/.config/dconf/** r,
-          owner /home/astra/.cache/mesa_shader_cache/** rwk,
-          owner /home/astra/Downloads/** rw,
-          owner /home/astra/.local/share/org.localsend.localsend_app/** rwk,
-        '';
-      };
+  # Bluetooth
+  hardware.bluetooth.enable = true;
+  services.blueman.enable = true;
+
+  # Power management
+  services.power-profiles-daemon.enable = true;
+  services.upower.enable = true;
+
+  # Audio
+  services.pipewire = {
+    enable = true;
+    alsa.enable = true;
+    alsa.support32Bit = true;
+    pulse.enable = true;
+  };
+
+  services.pulseaudio.enable = false;
+
+  # Timezone
+  time.timeZone = "Asia/Kolkata";
+
+  # Niri Wayland compositor
+  programs.niri.enable = true;
+
+  # XDG Desktop Portal for Niri
+  xdg.portal = {
+  enable = true;
+  extraPortals = [
+    pkgs.xdg-desktop-portal-gtk
+    pkgs.xdg-desktop-portal-gnome
+   ];
+  };
+
+  # Niri supporting packages + Noctalia
+  environment.systemPackages = with pkgs; [
+        file-roller
+        foot
+        xwayland-satellite
+        wl-clipboard
+        brightnessctl
+        noctalia
+  ];
+
+  # Greetd login manager
+  services.greetd = {
+    enable = true;
+
+    settings.default_session = {
+      command =
+        "${pkgs.tuigreet}/bin/tuigreet --time --remember --asterisks --cmd niri-session";
+
+      user = "greeter";
     };
   };
 
-  services.dbus.apparmor = "enabled";
+  # Polkit
+  security.polkit.enable = true;
+
+  # User
+  users.users.astra = {
+    isNormalUser = true;
+    extraGroups = [
+      "wheel"
+      "networkmanager"
+      "video"
+      "audio"
+    ];
+  };
+
+  # AppImage support
+  programs.appimage = {
+    enable = true;
+    binfmt = true;
+  };
+
+
+  # Fonts
+  fonts.packages = with pkgs; [
+    noto-fonts
+    noto-fonts-color-emoji
+    fira-code
+    jetbrains-mono
+    nerd-fonts.jetbrains-mono
+    nerd-fonts.symbols-only
+  ];
+
+  # HP printer support
+  services.printing = {
+    enable = true;
+    drivers = [
+      pkgs.hplipWithPlugin
+    ];
+  };
+
+  # Preserve your actual installation state version
+  system.stateVersion = "26.11";
 }
