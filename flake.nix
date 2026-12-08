@@ -12,6 +12,7 @@
       system = "x86_64-linux";
       modules = [
         ./modules/configuration.nix
+        ./modules/sysapp.nix
         ./modules/apparmor.nix
         ./modules/filemanager.nix
         ./modules/fonts.nix
