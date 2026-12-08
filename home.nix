@@ -7,6 +7,21 @@
   home.homeDirectory = "/home/astra";
   home.stateVersion = "26.05";
 
+    # Packeges
+        xdg-user-dirs
+        geany
+        gearlever
+        firefox
+        pdfarranger
+        vlc
+        fastfetch
+        localsend
+        libreoffice-fresh
+        hunspell
+        hunspellDicts.en_US
+        hplipWithPlugin
+  };
+
   # Bash
   programs.bash = {
     enable = true;
