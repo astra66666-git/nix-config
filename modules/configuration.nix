@@ -128,9 +128,6 @@
     };
   };
 
-  # Polkit
-  security.polkit.enable = true;
-
   # User
   users.users.astra = {
     isNormalUser = true;
