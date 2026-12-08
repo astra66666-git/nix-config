@@ -1,5 +1,4 @@
 { config, pkgs, ... }:
-
 {
   services.gvfs.enable = true;
   services.udisks2.enable = true;
@@ -10,5 +9,7 @@
       thunar-archive-plugin
     ];
  };
-
+  environment.systemPackages = with pkgs; [
+      file-roller
+  ];
 }
