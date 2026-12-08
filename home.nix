@@ -8,6 +8,7 @@
 
     # Packeges
         xdg-user-dirs
+        neovim
         geany
         gearlever
         firefox
